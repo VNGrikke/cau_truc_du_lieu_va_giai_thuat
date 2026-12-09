@@ -94,4 +94,5 @@ def sell_book(books, code, qty_text):
 
 def top_stock(books, k):
     """Trả về tối đa k sách tồn nhiều nhất, giữ thứ tự gốc khi tồn bằng nhau."""
+    
     return sorted(books, key=lambda book: -book[2])[:k]
