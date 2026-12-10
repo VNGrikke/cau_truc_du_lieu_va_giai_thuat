@@ -1,6 +1,3 @@
-"""Nén lịch sử trạng thái nạp tiền tự động."""
-
-
 def clean(status):
     """Chuẩn hóa trạng thái cũ về dạng chữ hoa, không có khoảng trắng thừa."""
     return status.strip().upper()
