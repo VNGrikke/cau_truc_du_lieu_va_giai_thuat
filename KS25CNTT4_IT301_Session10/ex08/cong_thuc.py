@@ -77,6 +77,15 @@ def eval_v1(text, price):
     return tokens[0]
 
 
+"""
+gia 90 * 100 /
+40000
+
+[40000, 90]
+r=90
+l=40k
+"""
+
 def eval_v2(text, price):
     """Giải pháp 2: cùng kết quả, cùng lỗi, cách làm khác, nhanh hơn rõ rệt; công thức 200.001 phần trong 1 giây."""
     tokens = to_tokens(text, price)
