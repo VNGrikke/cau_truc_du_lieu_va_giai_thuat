@@ -1,4 +1,4 @@
-"""Thứ tự lên máy bay của Vietjet Air: theo nhóm ưu tiên, rồi hàng ghế từ cuối máy bay lên."""
+"""Xếp khách lên máy bay theo nhóm, hàng và chữ ghế."""
 
 GROUPS = ["Hỗ trợ đặc biệt", "SkyBoss", "Thường"]
 
@@ -10,81 +10,87 @@ def make_passengers():
 
 
 def parse_seat(text):
-    """Ghế dạng <hàng 1-40><chữ A-F>, trả (hàng, chữ); sai thì ValueError."""
-    import re
-
-    match = re.fullmatch(r"([0-9]{1,2})([A-F])", text.strip().upper())
-    if match:
-        row = int(match.group(1))
-        if 1 <= row <= 40:
-            return row, match.group(2)
+    """Trả về hàng và chữ ghế."""
+    text = text.strip().upper()
+    if len(text) in (2, 3):
+        row_text = text[:-1]
+        letter = text[-1]
+        if row_text.isascii() and row_text.isdigit() and letter in "ABCDEF":
+            row = int(row_text)
+            if 1 <= row <= 40:
+                return row, letter
     raise ValueError("Ghế phải gồm hàng 1-40 và chữ A-F, ví dụ 31F")
 
 
 def group_rank(name):
-    """Hạng của nhóm (0, 1, 2), không phân biệt hoa thường; sai thì ValueError."""
-    normalized = name.strip().casefold()
-    for rank, group in enumerate(GROUPS):
-        if group.casefold() == normalized:
-            return rank
+    """Trả về hạng nhóm, từ 0 đến 2."""
+    name = name.strip().casefold()
+    for i in range(len(GROUPS)):
+        if GROUPS[i].casefold() == name:
+            return i
     raise ValueError("Nhóm phải là một trong: Hỗ trợ đặc biệt, SkyBoss, Thường")
 
 
 def check_in(passengers, ticket, group, seat):
-    """Thêm hành khách; trả mã vé đã viết hoa."""
-    import re
-
+    """Kiểm tra rồi thêm khách vào cuối danh sách."""
     ticket = ticket.strip().upper()
-    if not re.fullmatch(r"VJ[0-9]{4}", ticket):
+    digits = ticket[2:]
+    if (len(ticket) != 6 or ticket[:2] != "VJ"
+            or not digits.isascii() or not digits.isdigit()):
         raise ValueError("Mã vé phải có dạng VJ và 4 chữ số")
-    if any(person[0].upper() == ticket for person in passengers):
-        raise ValueError(f"Hành khách đã check-in: {ticket}")
+
+    for person in passengers:
+        if person[0].upper() == ticket:
+            raise ValueError(f"Hành khách đã check-in: {ticket}")
+
     rank = group_rank(group)
     row, letter = parse_seat(seat)
-    normalized_seat = f"{row}{letter}"
-    if any(parse_seat(person[2]) == (row, letter) for person in passengers):
-        raise ValueError(f"Ghế {normalized_seat} đã có người")
-    # Chỉ cập nhật sau khi tất cả dữ liệu hợp lệ.
-    passengers.append([ticket, GROUPS[rank], normalized_seat])
+    seat = f"{row}{letter}"
+    for person in passengers:
+        if parse_seat(person[2]) == (row, letter):
+            raise ValueError(f"Ghế {seat} đã có người")
+
+    passengers.append([ticket, GROUPS[rank], seat])
     return ticket
 
 
 def _boarding_key(person):
-    """Nhóm tăng, hàng giảm, chữ ghế tăng."""
+    """Nhóm trước, hàng lớn trước, chữ ghế nhỏ trước."""
     row, letter = parse_seat(person[2])
     return group_rank(person[1]), -row, letter
 
 
 def boarding_order(passengers):
-    """List MỚI theo thứ tự lên máy bay; Insertion sort, không sửa passengers."""
+    """Xếp trên list mới bằng Insertion sort."""
     result = passengers.copy()
-    for index in range(1, len(result)):
-        current = result[index]
-        current_key = _boarding_key(current)
-        previous = index - 1
-        # Dịch các khách có khóa lớn hơn sang phải.
-        while previous >= 0 and _boarding_key(result[previous]) > current_key:
-            result[previous + 1] = result[previous]
-            previous -= 1
-        result[previous + 1] = current
+    for i in range(1, len(result)):
+        current = result[i]
+        key = _boarding_key(current)
+        j = i - 1
+        while j >= 0 and _boarding_key(result[j]) > key:
+            result[j + 1] = result[j]
+            j -= 1
+        result[j + 1] = current
     return result
 
 
 def board(passengers, k_text):
-    """Mời k khách đầu theo thứ tự lên máy bay và xóa họ khỏi danh sách chờ."""
+    """Mời k khách đầu và xóa họ khỏi danh sách chờ."""
     message = f"Số khách phải từ 1 đến {len(passengers)}"
-    value = k_text.strip()
-    digits = value[1:] if value[:1] in ("+", "-") else value
-    if not digits or any(char not in "0123456789" for char in digits):
+    k_text = k_text.strip()
+    if k_text.startswith("+"):
+        k_text = k_text[1:]
+    if not k_text.isascii() or not k_text.isdigit():
         raise ValueError(message)
     try:
-        count = int(value)
+        k = int(k_text)
     except ValueError:
         raise ValueError(message) from None
-    if not 1 <= count <= len(passengers):
+    if not 1 <= k <= len(passengers):
         raise ValueError(message)
-    invited = [person[0] for person in boarding_order(passengers)[:count]]
-    invited_set = set(invited)
-    # Giữ thứ tự check-in của những người còn chờ.
-    passengers[:] = [person for person in passengers if person[0] not in invited_set]
+
+    ordered = boarding_order(passengers)
+    invited = [person[0] for person in ordered[:k]]
+    # Giữ thứ tự check-in của khách còn lại.
+    passengers[:] = [person for person in passengers if person[0] not in invited]
     return invited
