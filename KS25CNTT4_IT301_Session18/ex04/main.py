@@ -1,5 +1,5 @@
 """Chương trình menu dòng lệnh thứ tự lên máy bay Vietjet Air. Chạy: python main.py"""
-from len_may_bay import make_passengers, check_in, boarding_order, board
+from .len_may_bay import make_passengers, check_in, boarding_order, board
 
 
 def show_menu():
