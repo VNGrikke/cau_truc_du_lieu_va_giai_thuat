@@ -1,11 +1,20 @@
-arr = [9,3,1,5,6,2,4,8,7]
+left = [1,5,8,9]
+right = [2,4,8,12,14,15]
 
-for i in range(len(arr)):
-    min = i
-    for j in range(i + 1, len(arr)):
-        if arr[j] < arr[min]:
-            min = j
-    arr[i], arr[min] = arr[min], arr[i]
-    print(arr)
+def merge(left, right):
     
-print(arr)
+    result = []
+    i = j = 0
+    while i < len(left) and j < len(right):
+        if left[i] <= right[j]:
+            result.append(left[i])
+            i += 1
+        else:
+            result.append(right[j])
+            j += 1
+    result.extend(left[i:])
+    result.extend(right[j:])
+    return result
+
+merged = merge(left, right)
+print(merged)
